@@ -1,0 +1,19 @@
+/* Seek preview card, and the compact seek tip. Matches the look of the seek bar's hover tip (player.css). */
+
+.scrubpv { position: absolute; z-index: 6; left: 50%; bottom: 136px; translate: -50% 0; display: grid; justify-items: center; gap: 6px; min-width: 150px; pointer-events: none; animation: fade-in var(--t-fast) var(--ease); }
+.scrubpv__thumb { border-radius: 9px; background-color: #000; background-repeat: no-repeat; border: 2px solid rgba(255,255,255,0.92); box-shadow: 0 8px 24px rgba(0,0,0,0.6); }
+.scrubpv__chapter { max-width: 240px; padding: 2px 9px; border-radius: 6px; background: rgba(0,0,0,0.72); font-size: 0.846rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.scrubpv__time { padding: 2px 9px; border-radius: 6px; background: rgba(0,0,0,0.72); font-size: 0.846rem; font-weight: 600; white-space: nowrap; }
+.scrubpv__track { width: 100%; height: 3px; border-radius: 2px; background: rgba(255,255,255,0.3); overflow: hidden; }
+.scrubpv__fill { width: 100%; height: 100%; background: #fff; transform-origin: left center; transform: scaleX(0); }
+
+/* Compact windows: the card sits just above the transport row, and short windows keep only the time. */
+.scrubpv--compact { bottom: 70px; min-width: 96px; gap: 4px; }
+.scrubpv--compact .scrubpv__chapter { max-width: 180px; }
+@container (max-height: 200px) {
+  .scrubpv--compact .scrubpv__thumb, .scrubpv--compact .scrubpv__chapter { display: none; }
+}
+
+/* The compact seek tip sits right above its bar and drops the chapter name to stay inside a small window. */
+.seek--compact .seek__tip { bottom: 18px; gap: 4px; }
+.seek--compact .seek__chapter { display: none; }

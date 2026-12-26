@@ -1,0 +1,26 @@
+/* Now Playing extras: favourite beside the title, sleep timer in the top bar, autoplay and save in the queue. */
+
+.np__title-row { display: flex; align-items: center; gap: var(--s-2); min-width: 0; }
+.np__title-row .np__title { min-width: 0; }
+.np__heart { flex: none; }
+
+.np__top-right { display: flex; align-items: center; justify-content: flex-end; min-width: 0; }
+
+.np-sleep {
+  display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px;
+  border-radius: var(--r-pill); color: rgba(255, 255, 255, 0.9); font-size: 0.846rem;
+  transition: background var(--t-fast), color var(--t-fast);
+}
+.np-sleep:hover { background: var(--hover); }
+.np-sleep:active { background: var(--press); }
+.np-sleep.is-active { color: var(--accent); background: var(--accent-soft); }
+.np-sleep__label { white-space: nowrap; }
+
+.queue__tools { display: grid; gap: var(--s-2); padding: 0 0 var(--s-3); margin-bottom: var(--s-1); border-bottom: 0.5px solid var(--separator); }
+.queue__tools .btn { justify-self: start; }
+.queue__toggle {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--s-3);
+  padding: 6px var(--s-2); border-radius: 12px;
+}
+.queue__toggle:hover { background: var(--hover); }
+.queue__toggle-text { min-width: 0; display: grid; gap: 2px; }

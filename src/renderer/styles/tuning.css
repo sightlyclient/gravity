@@ -1,0 +1,32 @@
+/* Picture & sound tuning: the in-player panel, the sound enhancer and the filter canvas ----------- */
+
+.player__fx { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.player__fx[hidden] { display: none; }
+.compact .player__fx { object-fit: contain !important; }
+
+.tune-panel { position: absolute; z-index: 8; top: 72px; right: 20px; bottom: 148px; width: min(470px, calc(100% - 40px)); display: flex; flex-direction: column; border-radius: 20px; background: rgba(28,28,32,0.86); -webkit-backdrop-filter: blur(30px) saturate(1.8); backdrop-filter: blur(30px) saturate(1.8); box-shadow: 0 18px 50px rgba(0,0,0,0.55), inset 0 0 0 0.5px rgba(255,255,255,0.18); animation: rise-in var(--t-med) var(--spring); }
+html[data-reduce-transparency='true'] .tune-panel { background: #1c1c1e; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.tune-panel__head { display: flex; align-items: center; justify-content: space-between; padding: 12px 12px 8px 16px; }
+.tune-panel__body { overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 4px 16px 16px; }
+.tune-panel__body > * { flex: none; }
+.tune-panel h3 { margin: 6px 0 0; color: rgba(255,255,255,0.6); }
+.tune-panel .btn { background: rgba(255,255,255,0.12); color: #fff; }
+
+.tune-row { display: grid; grid-template-columns: 104px minmax(0, 1fr) 42px; align-items: center; gap: 10px; min-height: 28px; }
+.tune-row__label { font-size: 0.923rem; font-weight: 600; white-space: nowrap; }
+.tune-row__val { font-size: 0.846rem; text-align: right; opacity: 0.65; }
+.tune-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.tune-chip { padding: 4px 11px; border-radius: 999px; background: rgba(255,255,255,0.12); color: #fff; font-size: 0.923rem; font-weight: 600; transition: background var(--t-fast); }
+.tune-chip:hover:not(:disabled) { background: rgba(255,255,255,0.22); }
+.tune-chip.is-on, .tune-chip.is-on:hover:not(:disabled) { background: #fff; color: #111; }
+.tune-chip:disabled { opacity: 0.4; }
+.tune-chip--wide { align-self: flex-start; }
+.tune-switch { display: flex; align-items: center; gap: 12px; font-size: 0.923rem; }
+.tune-hint { margin: 0; font-size: 0.846rem; opacity: 0.55; }
+
+.enh { display: grid; gap: 10px; padding-top: 14px; border-top: 0.5px solid rgba(255,255,255,0.18); }
+.enh__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.enh__enable { display: inline-flex; align-items: center; gap: 10px; }
+.enh .is-dim { opacity: 0.45; }
+
+.vol__boost { margin: 0 8px 0 2px; padding: 1px 6px; border-radius: 6px; background: var(--accent-fill); font-size: 0.769rem; font-weight: 700; }

@@ -1,0 +1,87 @@
+@import '@fontsource-variable/nunito/index.css';
+
+/*
+ * Looks: corners, fonts, backdrops, card hover and card titles. Every rule keys off a data attribute
+ * that state/settings.ts writes on <html>, so nothing here needs to know which look is active.
+ * Loaded last, so these win over the defaults in the other stylesheets.
+ */
+
+/* Corners ------------------------------------------------------------------------ */
+html[data-corners='sharp'] { --r-xs: 0px; --r-sm: 1px; --r-md: 2px; --r-lg: 3px; --r-xl: 4px; }
+html[data-corners='round'] { --r-xs: 6px; --r-sm: 9px; --r-md: 14px; --r-lg: 20px; --r-xl: 28px; }
+
+/* Fonts -------------------------------------------------------------------------- */
+html[data-font='serif'] { --font-sans: var(--font-serif); --font-display: var(--font-serif); }
+html[data-font='mono'] { --font-sans: var(--font-mono); --font-display: var(--font-mono); }
+html[data-font='rounded'] {
+  --font-sans: 'Nunito Variable', ui-rounded, 'SF Pro Rounded', system-ui, sans-serif;
+  --font-display: 'Nunito Variable', ui-rounded, 'SF Pro Rounded', system-ui, sans-serif;
+}
+
+/* Backdrops ---------------------------------------------------------------------- */
+/* A static layer behind the content of .main. It never animates, so video playback stays cheap. */
+.main { isolation: isolate; }
+.main::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; display: none; }
+html[data-backdrop='aurora'] .main::before {
+  display: block;
+  background:
+    radial-gradient(60% 46% at 14% -4%, color-mix(in srgb, var(--accent) 17%, transparent), transparent 72%),
+    radial-gradient(48% 42% at 96% 4%, color-mix(in srgb, var(--accent) 11%, transparent), transparent 70%),
+    radial-gradient(70% 50% at 52% 118%, color-mix(in srgb, var(--accent) 13%, transparent), transparent 70%);
+}
+html[data-backdrop='grid'] .main::before {
+  display: block;
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--accent) 11%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--accent) 11%, transparent) 1px, transparent 1px);
+  background-size: 48px 48px;
+  -webkit-mask-image: radial-gradient(120% 90% at 0% 0%, #000 15%, transparent 75%);
+  mask-image: radial-gradient(120% 90% at 0% 0%, #000 15%, transparent 75%);
+}
+html[data-backdrop='stars'] .main::before {
+  display: block;
+  --star: color-mix(in srgb, var(--label) 30%, transparent);
+  background-size: 380px 280px;
+  background-image:
+    radial-gradient(1px 1px at 12% 18%, var(--star), transparent),
+    radial-gradient(1.5px 1.5px at 47% 63%, var(--star), transparent),
+    radial-gradient(1px 1px at 78% 31%, var(--star), transparent),
+    radial-gradient(1px 1px at 33% 88%, var(--star), transparent),
+    radial-gradient(1.5px 1.5px at 91% 77%, var(--star), transparent),
+    radial-gradient(1px 1px at 64% 9%, var(--star), transparent);
+}
+html[data-theme='contrast'] .main::before { display: none; }
+
+/* Card hover ----------------------------------------------------------------------- */
+html[data-card-motion='none'] .card:hover .card__art,
+html[data-card-motion='none'] .card:focus-visible .card__art,
+html[data-card-motion='none'] .card:active .card__art { transform: none; }
+
+/* Tilt follows the pointer, so it needs a shorter transform transition than the lift. */
+html[data-card-motion='tilt'] .card__art { transition: transform var(--t-fast) var(--ease), box-shadow var(--t-med) var(--ease); }
+html[data-card-motion='tilt'] .card:hover .card__art,
+html[data-card-motion='tilt'] .card:focus-visible .card__art {
+  transform: perspective(700px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)) scale(1.04);
+}
+html[data-card-motion='tilt'] .card:active .card__art {
+  transform: perspective(700px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)) scale(0.985);
+}
+
+/* Titles over the artwork (Show titles under artwork: off). Folders and artists keep theirs below. */
+html[data-card-titles='false'] .card__art > .card__meta {
+  position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column; justify-content: flex-end;
+  padding: 40px 12px 12px; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.8), rgba(0, 0, 0, 0.35) 45%, transparent 70%);
+  opacity: 0; pointer-events: none; transition: opacity var(--t-fast) var(--ease);
+}
+html[data-card-titles='false'] .card__art > .card__meta .card__sub { color: rgba(255, 255, 255, 0.8); }
+html[data-card-titles='false'] .card--offline .card__art > .card__meta .card__title,
+html[data-card-titles='false'] .card--offline .card__art > .card__meta .card__sub { color: rgba(255, 255, 255, 0.85); }
+html[data-card-titles='false'] .card:hover .card__meta,
+html[data-card-titles='false'] .card:focus-visible .card__meta,
+html[data-card-titles='false'] .card:not(:has(.art.is-ready)) .card__meta { opacity: 1; }
+/* Touch screens have no hover, so titles stay visible there. */
+@media (hover: none) { html[data-card-titles='false'] .card__meta { opacity: 1; } }
+/* The overlay takes the bottom of the artwork, so the play button moves to the middle and the badges sit below the top corners. */
+html[data-card-titles='false'] .card__play { top: calc(50% - 18px); bottom: auto; left: calc(50% - 18px); }
+html[data-card-titles='false'] .card__badges { top: 36px; bottom: auto; }

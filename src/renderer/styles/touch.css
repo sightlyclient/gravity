@@ -1,0 +1,17 @@
+/* Touch and pen input: the video's gesture surface, the brightness overlay, bigger targets on touch screens. */
+
+/* The browser must not pan, zoom or select while a finger works the video. */
+.player__stage { touch-action: none; -webkit-touch-callout: none; }
+
+/* The one-finger swipe on the left half dims the picture. Sits above the video, under subtitles and controls. */
+.player__dim { position: absolute; inset: 0; z-index: 1; background: #000; pointer-events: none; }
+
+/* Touch screens have no hover, so the controls stay visible and get bigger hit areas. */
+@media (pointer: coarse) {
+  html .ctl { width: 44px; height: 44px; }
+  html .seek:not(.seek--compact) { height: 36px; }
+  html .seek .seek__knob, html .seek.is-active .seek__knob { opacity: 1; transform: none; }
+}
+
+/* A swipe across the artwork changes tracks; pan-y leaves vertical movement to the browser. */
+.np__art { touch-action: pan-y; }

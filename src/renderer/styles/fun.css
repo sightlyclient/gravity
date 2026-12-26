@@ -1,0 +1,17 @@
+/* Surprise Me (the random pick sheet) and the celebration confetti. */
+
+.sheet.surprise { width: min(520px, 100%); justify-items: stretch; text-align: center; }
+.surprise__heading { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.surprise__heading svg { color: var(--accent); }
+.surprise .seg { justify-self: center; }
+.surprise__stage { display: grid; justify-items: center; align-content: center; gap: 14px; min-height: 340px; }
+.surprise .empty { padding: 28px 12px; }
+.surprise__art { width: 100%; border-radius: var(--r-lg); box-shadow: var(--art-shadow); }
+.surprise__art--tall { width: 210px; }
+.surprise__art--square { width: 250px; }
+.surprise__art.is-landed { animation: pop-in var(--t-med) var(--spring); }
+.surprise__text { display: grid; gap: 4px; justify-items: center; min-width: 0; max-width: 100%; }
+.surprise__actions { justify-content: center; flex-wrap: wrap; }
+
+/* Confetti sits above the player (z 80) and the sheets (z 150), under the palette and first-run welcome. */
+.confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 180; }

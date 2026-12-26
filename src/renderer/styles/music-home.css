@@ -1,0 +1,46 @@
+/* Music section: Listen Now, Genres and the playlist import/export affordances.
+   Built on the shared card, shelf and detail chrome in components.css and views.css. */
+
+/* The category switcher (Listen Now, Albums, Artists, Songs, Genres, Playlists) is wider than a narrow
+   window. The header wraps so the switcher drops onto its own line, and as a last resort the switcher
+   scrolls sideways instead of pushing the page wider than the window. */
+.page-header:has(> .page-header__actions > .music-tabs) { flex-wrap: wrap; row-gap: 12px; }
+.page-header__actions:has(> .music-tabs) { flex: 0 1 auto; max-width: 100%; }
+.music-tabs { max-width: 100%; overflow-x: auto; scrollbar-width: none; margin: -4px -2px; padding: 4px 2px; }
+.music-tabs::-webkit-scrollbar { display: none; }
+
+/* Listen Now ------------------------------------------------------------------------------ */
+
+.listen-hero {
+  position: relative; isolation: isolate; overflow: hidden;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px;
+  margin-bottom: 4px; padding: 16px 20px; border-radius: var(--r-lg);
+  background: var(--card); box-shadow: var(--shadow-1), 0 0 0 0.5px var(--separator);
+}
+.listen-hero::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(90% 150% at 0% 0%, var(--accent-soft), transparent 70%);
+}
+.listen-hero__text { margin: 0; min-width: 0; }
+
+/* Genres ---------------------------------------------------------------------------------- */
+
+.genre-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(176px, 100%), 1fr)); gap: 24px 18px; padding-top: 6px;
+}
+.genre-tile {
+  position: relative; isolation: isolate; overflow: hidden; width: 100%; aspect-ratio: 4 / 3;
+  display: flex; flex-direction: column; justify-content: flex-end; gap: 4px;
+  padding: 14px 14px 13px; color: #fff; text-shadow: 0 1px 10px rgba(0, 0, 0, 0.35);
+}
+.genre-tile::after {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.32), transparent 58%);
+}
+.genre-tile__icon { position: absolute; top: 12px; right: 12px; opacity: 0.42; }
+.genre-tile__name {
+  font: 700 1.077rem/1.15 var(--font-display); letter-spacing: -0.015em; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+}
+.detail__poster .genre-tile { aspect-ratio: 1 / 1; padding: 20px; border-radius: var(--r-lg); box-shadow: var(--shadow-3); }
+.detail__poster .genre-tile__name { font-size: 1.692rem; }
