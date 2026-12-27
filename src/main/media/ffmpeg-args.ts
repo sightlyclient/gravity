@@ -11,6 +11,8 @@ export interface StreamArgsInput {
   audioIndex: number;
   /** Absolute index of a subtitle stream to burn in, or -1. */
   burnSubtitle: number;
+  /** Seconds the audio plays early (0 or less). */
+  audioShift?: number;
   maxHeight: number;
   /** Encoder chosen for transcodes (libx264 or a working hardware encoder). */
   encoder: string;
@@ -51,6 +53,9 @@ export function buildStreamArgs(i: StreamArgsInput): StreamPlan {
   if (hw) args.push('-vaapi_device', '/dev/dri/renderD128');
   if (i.startSec > 0.05) args.push('-ss', i.startSec.toFixed(3));
   args.push('-i', i.file);
+  // Early audio: read the file a second time from a little further on, and take only the sound from there.
+  const early = audio ? Math.max(0, -(i.audioShift ?? 0)) : 0;
+  if (early > 0) args.push('-ss', (i.startSec + early).toFixed(3), '-i', i.file);
 
   const burn = i.burnSubtitle >= 0 && i.mode === 'transcode';
   const filters: string[] = [];
@@ -72,7 +77,7 @@ export function buildStreamArgs(i: StreamArgsInput): StreamPlan {
     args.push('-map', `0:${video.index}`);
     if (filters.length) args.push('-vf', filters.join(','));
   }
-  if (audio) args.push('-map', `0:${audio.index}`);
+  if (audio) args.push('-map', `${early > 0 ? 1 : 0}:${audio.index}`);
   args.push('-sn', '-dn', '-map_metadata', '-1', '-map_chapters', '-1');
 
   let encoder = 'copy';
@@ -110,7 +115,8 @@ export function buildStreamArgs(i: StreamArgsInput): StreamPlan {
 
   let audioOut = 'none';
   if (audio) {
-    if (COPY_AUDIO.has(audio.codec) && audio.channels <= 2) {
+    // A copied stream can only start on a packet; decoding makes the shift exact.
+    if (COPY_AUDIO.has(audio.codec) && audio.channels <= 2 && early === 0) {
       args.push('-c:a', 'copy');
       audioOut = audio.codec;
     } else {

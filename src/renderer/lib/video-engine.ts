@@ -46,6 +46,8 @@ export interface VideoState {
   cues: Cue[];
   subtitleDelay: number;
   subtitleRate: number;
+  /** Seconds the sound plays late (positive) or early (negative). Kept for every video until Gravity closes. */
+  audioDelay: number;
   chapters: ChapterInfo[];
   sprite: SpriteSheet | null;
   aspect: AspectMode;
@@ -69,6 +71,7 @@ export interface VideoState {
   setSubtitle: (id: string | null) => void;
   setSubtitleDelay: (d: number) => void;
   setSubtitleRate: (r: number) => void;
+  setAudioDelay: (d: number) => void;
   /** Sync by ear: make the next (1) or previous (-1) subtitle line start right now. */
   syncSubtitleLine: (dir: 1 | -1) => void;
   /** Add a subtitle file to this video; no path opens a file dialog. */
@@ -91,6 +94,8 @@ export interface VideoState {
 
 export const SPEED_MIN = 0.1;
 export const SPEED_MAX = 5;
+export const AUDIO_DELAY_MAX = 10;
+const clampAudioDelay = (d: number) => (Number.isFinite(d) ? Math.round(Math.min(AUDIO_DELAY_MAX, Math.max(-AUDIO_DELAY_MAX, d)) * 100) / 100 || 0 : 0);
 const clampSpeed = (r: number) => Math.round(Math.min(SPEED_MAX, Math.max(SPEED_MIN, r)) * 100) / 100;
 
 async function supportedMimes(probe: ProbeInfo, ext: string): Promise<Set<string>> {
@@ -215,6 +220,10 @@ class VideoEngine {
 
   // ---- loading ----------------------------------------------------------------------
 
+  /** The shift the current stream was made with. */
+  private audioShift = 0;
+  private shiftTimer: ReturnType<typeof setTimeout> | null = null;
+
   async open(items: MediaItem[], index: number, startSec?: number): Promise<void> {
     installMediaSession();
     if (!this.attached) { audioGraph.attach(this.video); this.attached = true; }
@@ -279,9 +288,12 @@ class VideoEngine {
     const probe = st.probe!;
     const settings = useSettings.getState().settings.playback;
     const supported = await supportedMimes(probe, item.ext);
-    const plan = planPlayback({ probe, ext: item.ext, supported, audioIndex, burnSubtitle: burn, maxHeight: settings.transcodeMaxHeight, force: force ?? this.forced });
-    const session = await invoke('playback:open', { mediaId: item.id, mode: plan.mode, startSec, audioIndex: plan.audioIndex, maxHeight: plan.maxHeight, burnSubtitle: burn, reason: plan.reason });
+    const shift = Math.min(0, useVideoPlayer.getState().audioDelay);
+    const plan = planPlayback({ probe, ext: item.ext, supported, audioIndex, burnSubtitle: burn, shiftAudio: shift < 0, maxHeight: settings.transcodeMaxHeight, force: force ?? this.forced });
+    const session = await invoke('playback:open', { mediaId: item.id, mode: plan.mode, startSec, audioIndex: plan.audioIndex, maxHeight: plan.maxHeight, burnSubtitle: burn, audioShift: shift, reason: plan.reason });
     if (my !== this.token) { quiet(invoke('playback:close', session.sid)); return; }
+    this.audioShift = shift;
+    this.applyAudioDelay();
     const old = st.session;
     useVideoPlayer.setState({ session, audioIndex: plan.audioIndex, buffering: true });
     if (old && old.mode !== 'direct') quiet(invoke('playback:close', old.sid));
@@ -377,6 +389,26 @@ class VideoEngine {
     useVideoPlayer.setState({ audioIndex: i, buffering: true });
     this.osd(`Audio: ${st.audioTracks[i]?.language || `Track ${i + 1}`}`);
     void this.openSession(this.currentTime, i, this.burnIndex(), undefined, my).catch((e) => useVideoPlayer.setState({ phase: 'error', error: (e as Error).message }));
+  }
+
+  /** Late sound is a delay line in the audio graph. It runs in real time, so the speed has to be taken out. */
+  applyAudioDelay(): void {
+    const st = useVideoPlayer.getState();
+    audioGraph.setDelay(this.video, Math.max(0, st.audioDelay) / st.speed);
+  }
+
+  /** Early sound needs a new stream from ffmpeg. Wait for the last key press so holding the key opens only one. */
+  audioDelayChanged(): void {
+    this.applyAudioDelay();
+    if (this.shiftTimer) clearTimeout(this.shiftTimer);
+    this.shiftTimer = setTimeout(() => {
+      this.shiftTimer = null;
+      const st = useVideoPlayer.getState();
+      if (!st.item || !st.session || Math.min(0, st.audioDelay) === this.audioShift) return;
+      const my = ++this.token;
+      useVideoPlayer.setState({ buffering: true });
+      void this.openSession(this.currentTime, st.audioIndex, this.burnIndex(), undefined, my).catch((e) => useVideoPlayer.setState({ phase: 'error', error: (e as Error).message }));
+    }, 500);
   }
 
   // ---- subtitles ----------------------------------------------------------------------
@@ -664,7 +696,7 @@ const SPEED_STOPS = [0.1, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4, 5];
 
 export const useVideoPlayer = create<VideoState>((set, get) => ({
   open: false, queue: [], index: 0, item: null, phase: 'idle', error: null, playing: false, buffering: false, time: 0, duration: 0, buffered: [],
-  speed: 1, session: null, probe: null, audioIndex: 0, audioTracks: [], subtitleTracks: [], subtitleId: null, cues: [], subtitleDelay: 0, subtitleRate: 1, chapters: [],
+  speed: 1, session: null, probe: null, audioIndex: 0, audioTracks: [], subtitleTracks: [], subtitleId: null, cues: [], subtitleDelay: 0, subtitleRate: 1, audioDelay: 0, chapters: [],
   sprite: null, aspect: 'fit', controlsVisible: true, statsOpen: false, stats: null, pip: false, upNext: null, osd: null,
 
   play: (items, index = 0, opts) => {
@@ -688,6 +720,7 @@ export const useVideoPlayer = create<VideoState>((set, get) => ({
     videoEngine.video.defaultPlaybackRate = v;
     videoEngine.video.playbackRate = v;
     set({ speed: v });
+    videoEngine.applyAudioDelay();
     videoEngine.osd(fmtSpeed(v));
     const it = get().item;
     if (it && useSettings.getState().settings.playback.rememberSpeed) quiet(invoke('playback:prefs', it.id, { speed: v }));
@@ -714,6 +747,12 @@ export const useVideoPlayer = create<VideoState>((set, get) => ({
     videoEngine.osd(v === 1 ? 'Subtitle speed normal' : `Subtitle speed ${(v * 100).toFixed(2)}%`);
     const it = get().item;
     if (it) quiet(invoke('playback:prefs', it.id, { subtitleRate: v }));
+  },
+  setAudioDelay: (d) => {
+    const v = clampAudioDelay(d);
+    set({ audioDelay: v });
+    videoEngine.osd(`Audio delay ${fmtDelay(v)}`);
+    videoEngine.audioDelayChanged();
   },
   syncSubtitleLine: (dir) => {
     const st = get();

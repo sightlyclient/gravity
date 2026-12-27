@@ -28,6 +28,9 @@ const PEAK_Q = 1.41;
 
 const dbToGain = (db: number) => Math.pow(10, db / 20);
 
+/** 10 s of delay at the slowest speed (0.1x) would be 100 s; that much sound is never worth keeping, so stop at 20. */
+const MAX_DELAY_SEC = 20;
+
 /**
  * One Web Audio graph shared by music and video:
  *
@@ -54,7 +57,7 @@ class AudioGraph {
   private clipping = false;
   analyser!: AnalyserNode;
   private input!: GainNode;
-  private sources = new Map<HTMLMediaElement, { source: MediaElementAudioSourceNode; gain: GainNode }>();
+  private sources = new Map<HTMLMediaElement, { source: MediaElementAudioSourceNode; gain: GainNode; delay?: DelayNode }>();
   private volume = 0.8;
   private muted = false;
   private sinkId = '';
@@ -120,6 +123,20 @@ class AudioGraph {
     gain.connect(this.input);
     this.sources.set(el, { source, gain });
     return gain;
+  }
+
+  /** Play an element's sound late by `sec` seconds. The delay line is only put in once it is needed. */
+  setDelay(el: HTMLMediaElement, sec: number): void {
+    const s = this.sources.get(el);
+    const ctx = this.ctx;
+    if (!s || !ctx || (!s.delay && sec <= 0)) return;
+    if (!s.delay) {
+      s.delay = ctx.createDelay(MAX_DELAY_SEC);
+      s.gain.disconnect();
+      s.gain.connect(s.delay);
+      s.delay.connect(this.input);
+    }
+    s.delay.delayTime.setValueAtTime(Math.min(MAX_DELAY_SEC, Math.max(0, sec)), ctx.currentTime);
   }
 
   resume(): void {

@@ -114,6 +114,9 @@ function useVideoHotkeys(onSpeed: () => void) {
       'video.subUp': () => { videoEngine.osd(`Subtitles ${nudgeSubtitleStyle('bottom', 3)}% from the bottom`); },
       'video.subDown': () => { videoEngine.osd(`Subtitles ${nudgeSubtitleStyle('bottom', -3)}% from the bottom`); },
       'video.subPanel': () => { toggleSubtitlePanel(); },
+      'video.audioDelayMinus': () => { v().setAudioDelay(v().audioDelay - 0.1); },
+      'video.audioDelayPlus': () => { v().setAudioDelay(v().audioDelay + 0.1); },
+      'video.audioDelayReset': () => { v().setAudioDelay(0); },
       'video.audioNext': () => { v().cycleAudio(); },
       'video.chapterNext': () => { v().jumpChapter(1); },
       'video.chapterPrev': () => { v().jumpChapter(-1); },
@@ -274,7 +277,14 @@ function ControlBar({ speedOpen, setSpeedOpen, fullscreen }: { speedOpen: boolea
     useUi.getState().openMenu(r.left + r.width / 2 - 110, r.top - 10, entries, { above: true, minWidth: 220 });
   };
 
-  const audioMenu = (e: React.MouseEvent) => anchorMenu(e.currentTarget as HTMLElement, s.audioTracks.map((a, i) => ({ label: audioTrackLabel(a, i), checked: i === s.audioIndex, run: () => s.setAudio(i) })));
+  const audioMenu = (e: React.MouseEvent) => anchorMenu(e.currentTarget as HTMLElement, [
+    ...s.audioTracks.map((a, i) => ({ label: audioTrackLabel(a, i), checked: i === s.audioIndex, run: () => s.setAudio(i) })),
+    { separator: true },
+    { label: `Audio Delay ${fmtDelay(s.audioDelay)}`, disabled: true },
+    { label: 'Earlier (−0.1 s)', run: () => s.setAudioDelay(s.audioDelay - 0.1) },
+    { label: 'Later (+0.1 s)', run: () => s.setAudioDelay(s.audioDelay + 0.1) },
+    { label: 'Reset Audio Delay', run: () => s.setAudioDelay(0) }
+  ]);
   const subMenu = (e: React.MouseEvent) => anchorMenu(e.currentTarget as HTMLElement, [
     { label: 'Off', checked: s.subtitleId == null, run: () => s.setSubtitle(null) },
     ...s.subtitleTracks.map((t) => ({ label: `${t.label}${t.source === 'external' ? ' (file)' : ''}`, checked: t.id === s.subtitleId, run: () => s.setSubtitle(t.id) })),
@@ -293,7 +303,7 @@ function ControlBar({ speedOpen, setSpeedOpen, fullscreen }: { speedOpen: boolea
   const VolIcon = audio.muted || audio.volume === 0 ? VolumeX : audio.volume < 0.45 ? Volume1 : Volume2;
   const castActive = useCast((c) => isCasting(c.status));
   const tuningOpen = useVideoView((v) => v.panelOpen);
-  const hasAudioChoice = s.audioTracks.length > 1;
+  const hasAudio = s.audioTracks.length > 0;
   const onlineSubs = settings.metadata.openSubtitles && !!settings.metadata.openSubtitlesKey;
 
   const defs: Record<string, React.ReactNode> = {
@@ -310,7 +320,7 @@ function ControlBar({ speedOpen, setSpeedOpen, fullscreen }: { speedOpen: boolea
       </div>
     ),
     speed: <button key="speed" ref={speedBtn} type="button" className={`ctl-pill ${s.speed !== 1 ? 'is-on' : ''}`} onClick={() => setSpeedOpen(!speedOpen)} aria-label={`Playback speed ${fmtSpeed(s.speed)}`} title="Playback speed ( S )"><Gauge size={15} />{fmtSpeed(s.speed)}</button>,
-    audio: hasAudioChoice ? <IconButton key="audio" icon={AudioLines} label="Audio track" onClick={audioMenu} className="ctl" /> : null,
+    audio: hasAudio ? <IconButton key="audio" icon={AudioLines} label="Audio track and delay" active={s.audioDelay !== 0} onClick={audioMenu} className="ctl" /> : null,
     subtitles: <IconButton key="subtitles" icon={Captions} label="Subtitles" active={s.subtitleId != null} onClick={subMenu} className="ctl" />,
     chapters: s.chapters.length > 0 ? <IconButton key="chapters" icon={ListVideo} label="Chapters" onClick={chapterMenu} className="ctl" /> : null,
     pip: <IconButton key="pip" icon={s.pip ? PictureInPicture : PictureInPicture2} label="Picture in Picture" active={s.pip} onClick={() => void s.togglePip()} className="ctl" />,
@@ -390,7 +400,7 @@ function StatsOverlay() {
     ['Audio', audio ? `${audio.codec.toUpperCase()} · ${audio.channels} ch · ${audio.sampleRate / 1000} kHz${audio.language ? ` · ${audio.language}` : ''}` : '—'],
     ['Container', `${it?.container.toUpperCase() ?? ''} · ${s.probe ? formatBitrate(s.probe.bitrate) : ''}`],
     ['Buffer', st ? `${st.bufferAhead.toFixed(1)} s ahead` : '…'],
-    ['Speed', `${fmtSpeed(s.speed)} · subtitle delay ${fmtDelay(s.subtitleDelay)}${s.subtitleRate !== 1 ? ` · subtitle speed ${(s.subtitleRate * 100).toFixed(2)}%` : ''}`]
+    ['Speed', `${fmtSpeed(s.speed)} · audio delay ${fmtDelay(s.audioDelay)} · subtitle delay ${fmtDelay(s.subtitleDelay)}${s.subtitleRate !== 1 ? ` · subtitle speed ${(s.subtitleRate * 100).toFixed(2)}%` : ''}`]
   ];
   return (
     <div className="stats-overlay" role="status">

@@ -336,6 +336,8 @@ export interface PlaybackRequest {
   maxHeight: number;
   /** Absolute stream index of a subtitle to burn into the picture, or -1. */
   burnSubtitle: number;
+  /** Seconds the audio plays early (0 or less). Playing it late needs no conversion: the audio graph does that. */
+  audioShift?: number;
   /** Why this mode was chosen, shown in the stats overlay. */
   reason: string;
 }

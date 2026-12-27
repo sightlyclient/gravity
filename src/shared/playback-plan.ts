@@ -96,6 +96,8 @@ export interface PlanInput {
   audioIndex: number;
   /** Absolute stream index of a bitmap subtitle to burn in, or -1. */
   burnSubtitle?: number;
+  /** The audio must play early, which only a stream made by ffmpeg can do. */
+  shiftAudio?: boolean;
   maxHeight?: number;
   /** User forced a mode (for troubleshooting or after a playback failure). */
   force?: PlaybackMode;
@@ -162,12 +164,13 @@ export function planPlayback(input: PlanInput): Plan {
     return { mode: 'transcode', reason: burn ? 'Burning in image-based subtitles' : `Limiting resolution to ${maxHeight}p`, audioIndex, maxHeight };
   }
 
-  if (videoNative && audioNative && containerNative && audios.length <= 1) {
+  if (videoNative && audioNative && containerNative && audios.length <= 1 && !input.shiftAudio) {
     return { mode: 'direct', reason: 'Direct play', audioIndex, maxHeight };
   }
 
   if (videoRemuxable) {
     const why: string[] = [];
+    if (input.shiftAudio) why.push('moving the audio earlier');
     if (audios.length > 1) why.push('selecting among multiple audio tracks');
     if (!containerNative) why.push(`${ext.toUpperCase()} container isn't supported natively`);
     if (!audioNative || !audioRemuxable) why.push(`audio (${audio?.codec.toUpperCase()}) is converted to AAC`);

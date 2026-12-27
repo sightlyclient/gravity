@@ -109,7 +109,7 @@ export class PlaybackService {
     const start = mode === 'remux' ? await this.ffmpeg.keyframeBefore(path, req.startSec) : Math.max(0, req.startSec);
     const encoder = mode === 'transcode' ? await this.pickEncoder() : 'copy';
     const plan = buildStreamArgs({
-      file: path, mode, startSec: start, probe, audioIndex: req.audioIndex, burnSubtitle: req.burnSubtitle, maxHeight: req.maxHeight || this.settings.get().playback.transcodeMaxHeight,
+      file: path, mode, startSec: start, probe, audioIndex: req.audioIndex, burnSubtitle: req.burnSubtitle, audioShift: req.audioShift, maxHeight: req.maxHeight || this.settings.get().playback.transcodeMaxHeight,
       encoder, quality: this.settings.get().playback.transcodeQuality, hasZscale: await this.hasZscale()
     });
     this.sessions.set(sid, { sid, mediaId: req.mediaId, path, args: plan.args, mime: 'video/mp4', proc: null, lastAccess: Date.now(), stderr: '' });

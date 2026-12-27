@@ -1,7 +1,7 @@
 {
   "name": "gravity-media-player",
   "productName": "Gravity",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "A local-first media player and library for video, music, manga and books.",
   "private": true,
   "type": "module",
